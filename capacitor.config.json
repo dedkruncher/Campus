@@ -1,0 +1,9 @@
+{
+  "appId": "ru.chemk.campus",
+  "appName": "CAMPUS",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#101b33"
+  }
+}
