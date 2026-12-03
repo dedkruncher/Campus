@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch the official daily replacement pages and publish only group T5-26."""
-from datetime import datetime
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 import json
@@ -22,7 +22,6 @@ class TableParser(HTMLParser):
         self.row = None
         self.cell = None
         self.in_cell = False
-        self.text_parts = []
         self.all_text = []
 
     def handle_starttag(self, tag, attrs):
@@ -41,8 +40,7 @@ class TableParser(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag in ("td", "th") and self.in_cell and self.row is not None:
-            value = clean(" ".join(self.cell or []))
-            self.row.append(value)
+            self.row.append(clean(" ".join(self.cell or [])))
             self.cell = None
             self.in_cell = False
         elif tag == "tr" and self.row is not None:
@@ -51,7 +49,7 @@ class TableParser(HTMLParser):
             self.row = None
 
 def clean(value):
-    return re.sub(r"\\s+", " ", value.replace("\\xa0", " ")).strip()
+    return re.sub(r"\s+", " ", value.replace("\xa0", " ")).strip()
 
 def fetch(url):
     request = Request(url, headers={"User-Agent": "CAMPUS schedule updater/1.0"})
@@ -67,12 +65,20 @@ def fetch(url):
     return parser
 
 def page_date(text):
-    match = re.search(r"на\\s+(\\d{1,2})\\s+([а-яё]+)\\s+(\\d{4})\\s*г", text.lower())
+    match = re.search(r"на\s+(\d{1,2})\s+([а-яё]+)\s+(\d{4})\s*г", text.lower())
     if not match:
         return None
     day, month_name, year = match.groups()
     month = MONTHS.get(month_name)
     return f"{year}-{month}-{int(day):02d}" if month else None
+
+def split_lesson(detail):
+    parts = [part.strip() for part in detail.split(",") if part.strip()]
+    subject = parts[0] if parts else detail
+    teacher = parts[1] if len(parts) > 1 else ""
+    room = ", ".join(parts[2:]) if len(parts) > 2 else ""
+    room = re.sub(r"^\d+\s*к\.?\s*,?\s*", "", room, flags=re.IGNORECASE)
+    return subject, teacher, room
 
 def parse_group(parser):
     active = ["", ""]
@@ -98,13 +104,14 @@ def parse_group(parser):
                 continue
             if not pair:
                 continue
-            for pair_number in re.findall(r"\\d+", pair):
+            subject, teacher, room = split_lesson(detail)
+            for pair_number in re.findall(r"\d+", pair):
                 lessons.append({
                     "id": len(lessons) + 1,
                     "pair": pair_number,
-                    "subject": detail,
-                    "teacher": "",
-                    "room": "",
+                    "subject": subject,
+                    "teacher": teacher,
+                    "room": room,
                 })
     return lessons, notes
 
@@ -139,13 +146,13 @@ def main():
     payload = {
         "group": GROUP,
         "corpus": 2,
-        "updatedAt": datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+        "updatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "days": days,
         "errors": errors,
     }
     output = Path("public/replacements.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if not days:
         raise SystemExit("Neither official page produced a dated schedule; refusing to publish empty data.")
