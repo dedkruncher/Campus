@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  BookOpen, CalendarDays, Check, ChevronRight, Clock3, GraduationCap,
+  BookOpen, CalendarDays, Check, ChevronRight, GraduationCap,
   Home, Info, MapPin, Newspaper, RefreshCw, Settings2, Sparkles,
 } from 'lucide-react';
 
@@ -9,20 +9,41 @@ type Lesson = {
   subject: string;
   teacher: string;
   room: string;
-  start: string;
-  end: string;
+  pair: string;
 };
 
-const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-const demoLessons: Lesson[] = [
-  { id: 1, subject: 'Предмет появится после синхронизации', teacher: 'Демонстрационные данные отключены', room: '—', start: '09:00', end: '10:30' },
-];
+const replacementDays: Record<string, { label: string; lessons: Lesson[] }> = {
+  '2026-12-03': {
+    label: '3 декабря 2026 · четверг',
+    lessons: [
+      { id: 1, pair: '1', subject: 'Биология', teacher: 'Густарева Н.И.', room: '419' },
+      { id: 2, pair: '2', subject: 'Физика', teacher: 'Коренкова Т.С.', room: '405' },
+      { id: 3, pair: '3', subject: 'Математика', teacher: 'Кориненко И.В.', room: '310' },
+    ],
+  },
+  '2026-12-04': {
+    label: '4 декабря 2026 · пятница',
+    lessons: [
+      { id: 1, pair: '3', subject: 'Биология', teacher: 'Густарева Н.И.', room: '419' },
+      { id: 2, pair: '4', subject: 'Химия', teacher: 'Густарева Н.И.', room: '419' },
+    ],
+  },
+};
+
+const todayKey = () => {
+  const d = new Date();
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
 
 function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'schedule' | 'news' | 'profile'>('home');
-  const [selectedDay, setSelectedDay] = useState('Чт');
+  const [selectedDate, setSelectedDate] = useState(todayKey());
   const today = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const lessons = useMemo(() => selectedDay === 'Чт' ? demoLessons : [], [selectedDay]);
+  const schedule = replacementDays[selectedDate];
+  const todaySchedule = replacementDays[todayKey()];
+  const sourceToday = 'https://rsp.chemk.org/2korp/today.htm';
+  const sourceTomorrow = 'https://rsp.chemk.org/2korp/tomorrow.htm';
 
   const navItems = [
     { id: 'home' as const, label: 'Главная', icon: Home },
@@ -30,6 +51,22 @@ function App() {
     { id: 'news' as const, label: 'Новости', icon: Newspaper },
     { id: 'profile' as const, label: 'Профиль', icon: GraduationCap },
   ];
+
+  const lessonList = (lessons: Lesson[]) => (
+    <div className="lesson-list">
+      {lessons.map((lesson) => (
+        <article className="lesson-card" key={lesson.id}>
+          <div className="lesson-number">{lesson.pair}<small>пара</small></div>
+          <div className="lesson-details">
+            <strong>{lesson.subject}</strong>
+            <span>{lesson.teacher}</span>
+            <span>Кабинет {lesson.room}</span>
+          </div>
+          <BookOpen size={18} className="lesson-icon" />
+        </article>
+      ))}
+    </div>
+  );
 
   return (
     <main className="app-shell">
@@ -54,25 +91,31 @@ function App() {
             <div><span className="strip-label">КОРПУС</span><strong>№ 2</strong></div>
             <div className="strip-icon"><GraduationCap size={25} /></div>
           </div>
-          <div className="section-heading"><div><span className="eyebrow">ТВОЙ УЧЕБНЫЙ ДЕНЬ</span><h2>Сегодня</h2></div><span className="live-dot">Профиль настроен</span></div>
-          <div className="stats-grid">
-            <article className="stat-card"><span className="stat-icon violet"><BookOpen size={19} /></span><strong>—</strong><span>Пар сегодня</span></article>
-            <article className="stat-card"><span className="stat-icon mint"><Check size={19} /></span><strong>—</strong><span>Осталось пар</span></article>
-          </div>
-          <div className="section-heading schedule-heading"><div><span className="eyebrow">НЕ ПРОПУСТИ</span><h2>Ближайшие пары</h2></div><button className="text-button" onClick={() => setActiveTab('schedule')}>Все <ChevronRight size={16} /></button></div>
-          <div className="empty-card">
-            <div className="empty-icon"><CalendarDays size={23} /></div>
-            <h3>Подключаем расписание</h3>
-            <p>Пока здесь нет подтверждённых занятий. Подключим официальный источник ЧЭМК и покажем актуальные пары твоей группы.</p>
-            <span className="status-pill"><RefreshCw size={13} /> Ожидает синхронизации</span>
-          </div>
-          <div className="notice"><Info size={17} /><p>Мы не показываем выдуманное расписание. Данные появятся после проверки официального расписания группы Т5-26.</p></div>
+          <div className="section-heading"><div><span className="eyebrow">ТВОЙ УЧЕБНЫЙ ДЕНЬ</span><h2>Сегодня</h2></div><span className="live-dot">Замены</span></div>
+          {todaySchedule?.lessons.length ? <>
+            <div className="stats-grid">
+              <article className="stat-card"><span className="stat-icon violet"><BookOpen size={19} /></span><strong>{todaySchedule.lessons.length}</strong><span>Пар по заменам</span></article>
+              <article className="stat-card"><span className="stat-icon mint"><Check size={19} /></span><strong>Т5-26</strong><span>Твоя группа</span></article>
+            </div>
+            {lessonList(todaySchedule.lessons)}
+          </> : <div className="empty-card"><div className="empty-icon"><CalendarDays size={23} /></div><h3>На сегодня нет загруженных замен</h3><p>Проверь актуальное распоряжение учебной части по ссылке ниже.</p></div>}
+          <div className="notice"><Info size={17} /><p>Показываем именно ежедневные замены, а не основное расписание. Дата данных указана в разделе «Расписание».</p></div>
+          <div className="section-heading schedule-heading"><div><span className="eyebrow">ОФИЦИАЛЬНЫЙ ИСТОЧНИК</span><h2>Распоряжение</h2></div><a className="text-button" href={sourceToday} target="_blank" rel="noreferrer">Открыть <ChevronRight size={16} /></a></div>
         </>}
 
         {activeTab === 'schedule' && <>
-          <div className="page-heading"><span className="eyebrow">ТВОЯ НЕДЕЛЯ</span><h1>Расписание</h1><p>Группа Т5-26 · корпус 2</p></div>
-          <div className="day-picker">{weekDays.map((day) => <button key={day} className={selectedDay === day ? 'day active' : 'day'} onClick={() => setSelectedDay(day)}>{day}</button>)}</div>
-          <div className="empty-card schedule-empty"><div className="empty-icon"><CalendarDays size={23} /></div><h3>Расписание пока не загружено</h3><p>После подключения данных с сайта колледжа здесь появятся предметы, преподаватели, кабинеты и время занятий.</p></div>
+          <div className="page-heading"><span className="eyebrow">ЕЖЕДНЕВНЫЕ ЗАМЕНЫ</span><h1>Расписание</h1><p>Группа Т5-26 · корпус 2</p></div>
+          <div className="day-picker">
+            <button className={selectedDate === '2026-12-03' ? 'day active' : 'day'} onClick={() => setSelectedDate('2026-12-03')}>3 дек</button>
+            <button className={selectedDate === '2026-12-04' ? 'day active' : 'day'} onClick={() => setSelectedDate('2026-12-04')}>4 дек</button>
+          </div>
+          {schedule ? <>
+            <p className="schedule-date">{schedule.label} · замены</p>
+            {schedule.lessons.length ? lessonList(schedule.lessons) : <div className="empty-card"><h3>Занятий по заменам нет</h3></div>}
+          </> : <div className="empty-card schedule-empty"><div className="empty-icon"><CalendarDays size={23} /></div><h3>Для этой даты данных пока нет</h3><p>Здесь отображаются только проверенные ежедневные замены. Открой официальный источник, чтобы посмотреть обновления.</p></div>}
+          <div className="notice"><Info size={17} /><p>Данные перенесены из ежедневного распоряжения учебной части. Перед выходом на занятия сверяйся с официальной страницей: изменения могут появляться в течение дня.</p></div>
+          <a className="source-link" href={sourceToday} target="_blank" rel="noreferrer">Замены на сегодня</a>
+          <a className="source-link" href={sourceTomorrow} target="_blank" rel="noreferrer">Замены на завтра</a>
         </>}
 
         {activeTab === 'news' && <>
@@ -83,15 +126,15 @@ function App() {
         {activeTab === 'profile' && <>
           <div className="page-heading"><span className="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h1>Профиль</h1><p>Настройки твоего CAMPUS</p></div>
           <div className="profile-card"><div className="avatar"><GraduationCap size={27} /></div><div><strong>Студент ЧЭМК</strong><span>Личный профиль</span></div><Sparkles className="profile-spark" size={20} /></div>
-          <div className="settings-list"><div><span>Учебная группа</span><strong>Т5-26</strong></div><div><span>Корпус</span><strong>2</strong></div><div><span>Колледж</span><strong>МЦК – ЧЭМК</strong></div><div><span>Источник данных</span><strong>chemk.org</strong></div></div>
-          <p className="footnote">Настройки профиля пока заданы для первой версии приложения.</p>
+          <div className="settings-list"><div><span>Учебная группа</span><strong>Т5-26</strong></div><div><span>Корпус</span><strong>2</strong></div><div><span>Колледж</span><strong>МЦК – ЧЭМК</strong></div><div><span>Источник данных</span><strong>Ежедневные замены</strong></div></div>
+          <p className="footnote">Расписание берётся из ежедневных распоряжений, а не из основного плана занятий.</p>
         </>}
       </section>
 
       <nav className="bottom-nav" aria-label="Основная навигация">
         {navItems.map(({ id, label, icon: Icon }) => <button key={id} className={activeTab === id ? 'nav-item selected' : 'nav-item'} onClick={() => setActiveTab(id)}><Icon size={20} strokeWidth={activeTab === id ? 2.4 : 1.8} /><span>{label}</span></button>)}
       </nav>
-      <footer className="app-footer"><MapPin size={12} /> МЦК – ЧЭМК <span>·</span> CAMPUS 0.1</footer>
+      <footer className="app-footer"><MapPin size={12} /> МЦК – ЧЭМК <span>·</span> CAMPUS 0.2</footer>
     </main>
   );
 }
