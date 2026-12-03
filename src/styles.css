@@ -74,3 +74,6 @@ h2{font-size:20px;letter-spacing:-.55px;margin:5px 0 0;font-weight:800}
 .day-picker:has(.day:nth-child(2)){grid-template-columns:repeat(2,1fr)}
 .schedule-date{font-size:11px;color:#8993a6;font-weight:700;margin:0 2px 10px}
 .source-link{display:block;margin-top:10px;padding:13px 15px;border:1px solid #e9edf4;border-radius:13px;background:#fff;color:#5d58bc;text-decoration:none;font-size:12px;font-weight:800}
+
+.refresh-link{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;cursor:pointer}
+.refresh-link:disabled{opacity:.6;cursor:wait}
