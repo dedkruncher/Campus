@@ -60,3 +60,17 @@ h2{font-size:20px;letter-spacing:-.55px;margin:5px 0 0;font-weight:800}
 .nav-item.selected{color:#5d58bc}
 .app-footer{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:23px;color:#a2aaba;font-size:9px;font-weight:700;letter-spacing:.3px}
 @media(min-width:600px){.app-shell{background:#f8f9fc;box-shadow:0 0 60px #263b6010}.bottom-nav{border-left:1px solid #e9edf4;border-right:1px solid #e9edf4}}
+
+
+/* Daily replacement schedule */
+.lesson-list{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.lesson-card{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid #edf0f5;border-radius:17px;padding:14px;box-shadow:0 5px 16px #1c31500a}
+.lesson-number{width:43px;height:43px;flex-shrink:0;border-radius:13px;background:#edf0ff;color:#5d58bc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+.lesson-number small{font-size:8px;font-weight:700;opacity:.75}
+.lesson-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.lesson-details strong{font-size:13px}
+.lesson-details span{font-size:10px;color:#8993a6}
+.lesson-icon{color:#a1a9ba;flex-shrink:0}
+.day-picker:has(.day:nth-child(2)){grid-template-columns:repeat(2,1fr)}
+.schedule-date{font-size:11px;color:#8993a6;font-weight:700;margin:0 2px 10px}
+.source-link{display:block;margin-top:10px;padding:13px 15px;border:1px solid #e9edf4;border-radius:13px;background:#fff;color:#5d58bc;text-decoration:none;font-size:12px;font-weight:800}
