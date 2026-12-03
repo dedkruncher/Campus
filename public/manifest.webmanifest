@@ -1,0 +1,15 @@
+{
+  "name": "CAMPUS — МЦК ЧЭМК",
+  "short_name": "CAMPUS",
+  "description": "Расписание и важная информация для студентов ЧЭМК",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fb",
+  "theme_color": "#172746",
+  "icons": [
+    { "src": "./campus.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
