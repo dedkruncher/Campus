@@ -35,6 +35,9 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Fetch official daily replacements
+        run: python scripts/fetch_replacements.py
+
       - name: Install dependencies
         run: npm install
 
